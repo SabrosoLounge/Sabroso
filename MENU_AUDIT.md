@@ -43,8 +43,8 @@ Entries below are **for the owner to confirm**. Nothing here has been "fixed" on
 | ~~A-21~~ | Can-Juice (p8) | all 5 juices | **Resolved by the 12-2026 PDF:** each juice now has one price, 160. | 160 |
 | **A-22** | Can-Juice (p8) | PASSION COCKTEL | Spelling "COCKTAIL". | as printed |
 | **A-23** | Extras (p1) | VANILLA SYRUO, HAZELNUT SYRUO, CARAMELL POWDER, CHOCOLATA SAUCE | Spelling (SYRUP, CARAMEL, CHOCOLATE). | as printed |
-| **A-24** | Milk Blend (p3), Can-Milk Blend (p7) | Milk Blend S column; PISTASHIO MILK BLEND (can) | ⚠️ **Misaligned column in the 12-2026 PDF.** Ten "140" Small prices are squeezed beside the first 8 rows. OREO, CHOCOLATE and PISTACHIO MILK BLEND have no Small next to them. The site shows S 140 / M 160 for the first 8 and **M 160 only** for the last 3. In the can list, PISTASHIO MILK BLEND has no Small (it was S/M before). Do these drinks still come in Small? | as the page looks |
-| **A-25** | Turkish Coffee (p9) | TURKISH COFFEE, TURKISH COFFEE HERBS | ⚠️ **Misaligned column in the 12-2026 PDF.** The M prices (85, 90) sit one row below their items, with "L.E" alone on the Turkish Coffee row. Read as **Turkish Coffee S 70 / M 85** and **Turkish Coffee Herbs S 75 / M 90**. Please confirm. Note that both Small prices went **down** (75 → 70, 80 → 75). | 70 / 85 and 75 / 90 |
+| **A-24** | Milk Blend (p3), Can-Milk Blend (p7) | Milk Blend S column; PISTASHIO MILK BLEND (can) | ⚠️ **Misaligned column in the 12-2026 PDF.** Ten "140" Small prices are squeezed beside the first 8 rows. OREO, CHOCOLATE and PISTACHIO MILK BLEND have no Small next to them. The site shows S 140 / M 160 for the first 8 and **M 160 only** for the last 3. In the can list, PISTASHIO MILK BLEND has no Small (it was S/M before). ✅ **Confirmed by the owner on 14 Dec 2026.** | as the page looks (confirmed) |
+| **A-25** | Turkish Coffee (p9) | TURKISH COFFEE, TURKISH COFFEE HERBS | ⚠️ **Misaligned column in the 12-2026 PDF.** The M prices (85, 90) sit one row below their items, with "L.E" alone on the Turkish Coffee row. Read as **Turkish Coffee S 70 / M 85** and **Turkish Coffee Herbs S 75 / M 90**. Both Small prices went **down** (75 → 70, 80 → 75). ✅ **Confirmed by the owner on 14 Dec 2026.** | 70 / 85 and 75 / 90 (confirmed) |
 | **A-26** | New Hot Drinks (p6) | HOMOS EL SHAM – M 135 | New item. Spelling as printed (often written "Hummus El Sham"). Medium only ("-" in S). | as printed |
 
 ### Photos
@@ -87,7 +87,7 @@ Note: the Google profile is titled **"SABROSO"** (not "SABROSO Lounge") and the 
 
 ## E. 12-2026 price update (14 Dec 2026)
 
-Compared item by item with the previous PDF. All rows were read from the page images and checked by `npm run verify:menu` against the new PDF's text layer. The only differences are the misaligned rows in A-24 and A-25; the script lists those as warnings. A deliberately wrong price (V60 126) was caught.
+Compared item by item with the previous PDF. All rows were read from the page images and checked by `npm run verify:menu` against the new PDF's text layer. The only differences are the misaligned rows in A-24 and A-25, which the owner confirmed. The script still lists them as warnings, because the PDF's text layer is out of line there. A deliberately wrong price (V60 126) was caught.
 
 - **160 prices changed** across every category except Frappuccino and Extras (unchanged). Most rose by 5–25 L.E. Examples: Espresso 80 → 92, Cappuccino 105/115 → 125/135, pizzas 200/220 → 215/235, coffee beans +50, specialty coffee 110 → 125.
 - **Prices that went down:** Carrot Cake 170 → 140; Turkish Coffee S 75 → 70 and Turkish Coffee Herbs S 80 → 75 (both A-25).
