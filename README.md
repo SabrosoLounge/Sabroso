@@ -6,7 +6,7 @@ React 19 · TypeScript · Vite · Tailwind CSS 4. Static site: no server or data
 | Page | Path | What it is |
 |---|---|---|
 | Landing | `/` | Logo, socials, Digital Menu, Google Reviews, Instagram, TikTok, Facebook |
-| Digital menu | `/menu` | 21 categories, 195 items, S/M prices in EGP, search, sticky category bar. Deep links like `/menu#pizza` |
+| Digital menu | `/menu` | 22 categories, 200 items, S/M prices in EGP, search, sticky category bar. Deep links like `/menu#pizza` |
 | Review redirect | `/review` | Sends visitors straight to SABROSO's Google "write a review" form (used by QR code 3) |
 
 ---
