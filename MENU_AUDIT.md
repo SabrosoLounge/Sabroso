@@ -79,7 +79,7 @@ Entries below are **for the owner to confirm**. Nothing here has been "fixed" on
 | Supplied link `https://share.google/MDePSYfnfVMZEGBSK` | Opens Google's business panel **"SABROSO" – Coffee shop, El-Basatin Sharkeya, Cairo**: 4.4★, 303 reviews (14 Dec 2026). Its menu highlights include *White Mocha Frappe Cans* and *Éclair*, which match this menu. |
 | Place ID found on that page | `ChIJLU7q-tM5WBQRVeSaFmJYE-A` (customer ID 16146346267362649173) |
 | Place ID opened in Google Maps | Same business: "SABROSO", 4.4, 303 reviews, X8C9+FGX El-Basatin Sharkeya ✅ |
-| Write-a-review URL | `https://search.google.com/local/writereview?placeid=ChIJLU7q-tM5WBQRVeSaFmJYE-A`. This is Google's documented format. It asks for a Google sign-in first (expected), so the final review box could not be opened without an account. **Owner: please open it once on your phone to confirm.** |
+| Write-a-review URL | `https://search.google.com/local/writereview?placeid=ChIJLU7q-tM5WBQRVeSaFmJYE-A`. This is Google's documented format. It asks for a Google sign-in first (expected), so the final review box could not be opened without an account. ✅ **Confirmed by the owner on 14 Dec 2026:** the printed Reviews QR code opens the Google review form. |
 
 Note: the Google profile is titled **"SABROSO"** (not "SABROSO Lounge") and the address shows El-Basatin Sharkeya. If that is not your branch, tell us and the link will be replaced in `src/config/links.ts`.
 
