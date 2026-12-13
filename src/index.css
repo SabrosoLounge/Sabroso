@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/oswald';
+@import '@fontsource-variable/manrope';
+
+/* Brand tokens – keep in sync with src/config/brand.ts */
+@theme {
+  --color-ink: #0a0a0b;
+  --color-ink-2: #111113;
+  --color-surface: #151517;
+  --color-surface-2: #1c1c1f;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-bone: #f6f3ef;
+  --color-mute: #a39d97;
+  --color-mute-2: #77716c;
+  --color-brand: #c8141e;
+  --color-brand-hot: #e3242e;
+  --color-brand-deep: #7d0a10;
+
+  --font-display: 'Oswald Variable', 'Oswald', 'Arial Narrow', sans-serif;
+  --font-sans: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-bone);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+    font-feature-settings: 'tnum' 0;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-brand);
+    color: white;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-hot);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+}
+
+@layer components {
+  /* Smoky red atmosphere, echoing the printed menu. Pure CSS, no image download. */
+  .smoke {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 40% at 0% 0%, rgb(200 20 30 / 0.32), transparent 70%),
+      radial-gradient(55% 35% at 100% 4%, rgb(200 20 30 / 0.22), transparent 70%),
+      radial-gradient(70% 30% at 50% 108%, rgb(200 20 30 / 0.18), transparent 70%),
+      radial-gradient(120% 60% at 50% 40%, #111113, var(--color-ink));
+  }
+  .smoke::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Category line-art: base strokes follow text colour, accents are brand red. */
+  .illus .accent {
+    color: var(--color-brand-hot);
+  }
+
+  .rule-red {
+    display: inline-block;
+    height: 3px;
+    width: 26px;
+    border-radius: 99px;
+    background: var(--color-brand);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .press {
+    transition:
+      transform 0.25s var(--ease-out-soft),
+      border-color 0.25s,
+      background-color 0.25s,
+      box-shadow 0.25s;
+  }
+  .press:active {
+    transform: scale(0.975);
+  }
+  @media (hover: hover) {
+    .press:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  .rise {
+    animation: rise 0.7s var(--ease-out-soft) both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

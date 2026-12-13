@@ -1,0 +1,42 @@
+{
+    "name":  "sabroso-lounge-digital",
+    "private":  true,
+    "version":  "1.0.0",
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "vite",
+                    "build":  "tsc -b \u0026\u0026 vite build",
+                    "preview":  "vite preview",
+                    "lint":  "oxlint",
+                    "typecheck":  "tsc -b",
+                    "verify:menu":  "node scripts/verify-menu.mjs",
+                    "assets":  "node scripts/prepare-assets.mjs",
+                    "qr":  "node scripts/generate-qr.mjs",
+                    "test:qr":  "node scripts/test-qr.mjs"
+                },
+    "dependencies":  {
+                         "@fontsource-variable/manrope":  "^5.3.2",
+                         "@fontsource-variable/oswald":  "^5.3.1",
+                         "react":  "^19.3.1",
+                         "react-dom":  "^19.3.1",
+                         "react-router-dom":  "^7.18.7",
+                         "simple-icons":  "^16.41.0"
+                     },
+    "devDependencies":  {
+                            "@tailwindcss/vite":  "^4.3.5",
+                            "@types/node":  "^26.6.6",
+                            "@types/qrcode":  "^1.5.6",
+                            "@types/react":  "^19.3.0",
+                            "@types/react-dom":  "^19.3.0",
+                            "@vitejs/plugin-react":  "^6.3.0",
+                            "jsqr":  "^1.4.0",
+                            "oxlint":  "^1.94.0",
+                            "pdfjs-dist":  "^4.10.38",
+                            "pngjs":  "^7.0.0",
+                            "qrcode":  "^1.5.4",
+                            "sharp":  "^0.35.6",
+                            "tailwindcss":  "^4.3.5",
+                            "typescript":  "~7.0.2",
+                            "vite":  "^8.4.0"
+                        }
+}
