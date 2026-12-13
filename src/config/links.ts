@@ -49,6 +49,13 @@ export const whatsapp = {
 } as const
 
 /** Internal site paths. QR codes point at these, so keep them stable. */
+/**
+ * The live website address (Vercel production domain). Used for canonical links, social-share
+ * previews, robots.txt / sitemap.xml and the printed QR codes. If you move to your own domain,
+ * change it here (or set SITE_URL in the host's settings) and regenerate the QR codes.
+ */
+export const productionUrl = 'https://sabroso-lounge.vercel.app'
+
 export const sitePaths = {
   home: '/',
   menu: '/menu',

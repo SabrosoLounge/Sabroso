@@ -93,7 +93,7 @@ Both work out of the box (`netlify.toml` / `vercel.json` included): HTTPS, custo
 Netlify: **Domain management → Add a domain**. Vercel: **Settings → Domains**. Follow the DNS records they show at your domain registrar. HTTPS is issued automatically.
 **Decide the final domain before printing QR codes.** The codes encode the address.
 
-Optional: set the environment variable `SITE_URL=https://your-final-domain` in the host's settings. Canonical links and social-share previews then use absolute URLs.
+The live address is set in `src/config/links.ts` (`productionUrl`, currently https://sabroso-lounge.vercel.app). Canonical links, social-share previews, robots.txt and sitemap.xml use it. If you move to your own domain, change it there (or set `SITE_URL` in the host's settings), push, and regenerate the QR codes. Unknown addresses show the site's own "not found" page via `dist/404.html`.
 
 ---
 

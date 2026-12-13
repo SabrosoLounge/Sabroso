@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { brand } from './src/config/brand.ts'
-import { googleLinks, socialLinks, sitePaths } from './src/config/links.ts'
+import { googleLinks, productionUrl, socialLinks, sitePaths } from './src/config/links.ts'
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -15,6 +15,9 @@ const escapeHtml = (s: string) =>
  *   even without SPA rewrite rules (important for printed QR codes):
  *     dist/menu/index.html   → the app, with menu title/description
  *     dist/review/index.html → instant redirect to the Google review page
+ *     dist/404.html          → the app with noindex; served by Vercel/Netlify for unknown
+ *                              paths, where the app shows its branded "not found" page
+ *     dist/robots.txt, dist/sitemap.xml (when the site URL is known)
  */
 function sabrosoPages(siteUrl: string): Plugin {
   const abs = (p: string) => (siteUrl ? siteUrl.replace(/\/$/, '') + p : p)
@@ -94,15 +97,25 @@ function sabrosoPages(siteUrl: string): Plugin {
 </html>
 `
       emit('review/index.html', reviewHtml)
+
+      const notFoundHtml = html.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n    <meta name="robots" content="noindex" />')
+      if (notFoundHtml === html) this.error('could not create 404.html (charset marker changed)')
+      emit('404.html', notFoundHtml)
+
+      if (siteUrl) {
+        emit('robots.txt', `User-agent: *\nAllow: /\nDisallow: /review\n\nSitemap: ${abs('/sitemap.xml')}\n`)
+        const urls = [sitePaths.home, sitePaths.menu].map((p) => `  <url><loc>${abs(p)}</loc></url>`).join('\n')
+        emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
+      }
     },
   }
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  // Public site address, e.g. https://sabroso-lounge.netlify.app or https://sabrosolounge.com
-  // Used for canonical links and absolute social-share image URLs. Optional.
-  const siteUrl = (env.SITE_URL || process.env.URL || '').trim()
+  // Public site address: SITE_URL (host setting) overrides productionUrl in src/config/links.ts.
+  // Used for canonical links, absolute social-share image URLs, robots.txt and sitemap.xml.
+  const siteUrl = (env.SITE_URL || productionUrl).trim()
 
   return {
     plugins: [react(), tailwindcss(), sabrosoPages(siteUrl)],
