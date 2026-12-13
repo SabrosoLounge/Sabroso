@@ -8,6 +8,8 @@
  *   sabroso-qr-<name>.png        2400 × 2400 px, black on white (screens, social, large print)
  *   sabroso-qr-<name>.svg        vector, scales to any print size
  *   print/sabroso-qr-<name>-card.svg / .png   labelled card (1200 × 1500 px, 300 dpi ≈ 10 × 12.7 cm)
+ *   print/sabroso-qr-<name>-card.pdf          the same card as a vector PDF (101.6 × 127 mm)
+ *   print/sabroso-qr-all-cards-A4.pdf         all three cards on one A4 page with cut lines
  *   manifest.json                what each code opens + when it was made
  *
  * Codes:
@@ -22,6 +24,7 @@
  * Always run `npm run test:qr` afterwards.
  */
 import QRCode from 'qrcode'
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import sharp from 'sharp'
 import { mkdir, writeFile, rm } from 'node:fs/promises'
 import path from 'node:path'
@@ -153,6 +156,86 @@ for (const code of codes) {
     .withMetadata({ density: 300 })
     .toFile(path.join(outDir, 'print', `sabroso-qr-${code.name}-card.png`))
   console.log(`✓ ${code.name.padEnd(8)} ${code.url}`)
+}
+
+// ---------- Vector PDFs (print shops prefer these) ----------
+const PX = 72 / 300 // card pixels are 300 dpi → PDF points
+const CARD_W = 1200 * PX // 288 pt = 101.6 mm
+const CARD_H = 1500 * PX // 360 pt = 127 mm
+const hex = (h) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
+
+/** Draws one card (same layout as cardSvg) with its top-left corner at (left, top) in PDF points, scaled by k. */
+function drawCard(page, fonts, code, left, top, k = 1) {
+  const u = PX * k // card px → pt
+  const X = (px) => left + px * u
+  const Y = (px) => top - px * u // card y grows downwards, PDF y grows upwards
+  const W = 1200
+  page.drawRectangle({ x: X(0), y: Y(1500), width: W * u, height: 1500 * u, color: rgb(1, 1, 1) })
+  page.drawRectangle({ x: X(W / 2 - 60), y: Y(80), width: 120 * u, height: 10 * u, color: hex('#c8141e') })
+
+  // Title, letter-spaced like the PNG card.
+  const size = 78 * u
+  const spacing = 6 * u
+  const chars = [...code.title]
+  const widths = chars.map((c) => fonts.bold.widthOfTextAtSize(c, size))
+  let x = X(W / 2) - (widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1)) / 2
+  chars.forEach((c, i) => {
+    page.drawText(c, { x, y: Y(170), size, font: fonts.bold, color: hex('#0a0a0b') })
+    x += widths[i] + spacing
+  })
+
+  // QR: one SVG path, so neighbouring modules print without hairline seams.
+  const { n, path: d } = qrSvgParts(code.url)
+  const qrBox = 960
+  const m = (qrBox / (n + QUIET * 2)) * u
+  page.drawSvgPath(d, { x: X((W - qrBox) / 2) + QUIET * m, y: Y(230) - QUIET * m, scale: m, color: rgb(0, 0, 0) })
+
+  const centered = (text, font, px, yPx, color) => {
+    const sz = px * u
+    page.drawText(text, { x: X(W / 2) - font.widthOfTextAtSize(text, sz) / 2, y: Y(yPx), size: sz, font, color: hex(color) })
+  }
+  const label = code.url.replace(/^https?:\/\//, '')
+  centered(code.subtitle, fonts.bold, 54, 230 + qrBox + 95, '#0a0a0b')
+  centered(label.length > 60 ? label.slice(0, 57) + '...' : label, fonts.regular, 34, 230 + qrBox + 160, '#555555')
+}
+
+async function newPdf(title) {
+  const doc = await PDFDocument.create()
+  doc.setTitle(title)
+  doc.setAuthor('SABROSO Lounge')
+  doc.setCreator('sabroso-digital scripts/generate-qr.mjs')
+  const fonts = { bold: await doc.embedFont(StandardFonts.HelveticaBold), regular: await doc.embedFont(StandardFonts.Helvetica) }
+  return { doc, fonts }
+}
+
+for (const code of codes) {
+  const { doc, fonts } = await newPdf(`SABROSO QR – ${code.title}`)
+  const page = doc.addPage([CARD_W, CARD_H])
+  drawCard(page, fonts, code, 0, CARD_H)
+  await writeFile(path.join(outDir, 'print', `sabroso-qr-${code.name}-card.pdf`), await doc.save())
+}
+
+{
+  // A4 sheet: 2 + 1 cards at 90 % (QR ≈ 73 mm wide), wide margins for home/office printers, dashed cut lines.
+  const { doc, fonts } = await newPdf('SABROSO QR codes – A4 print sheet')
+  const A4 = [595.28, 841.89]
+  const page = doc.addPage(A4)
+  const k = 0.9
+  const cw = CARD_W * k
+  const ch = CARD_H * k
+  const gap = 14
+  const top = A4[1] - (A4[1] - (ch * 2 + gap)) / 2
+  const slots = [
+    [(A4[0] - cw * 2 - gap) / 2, top],
+    [(A4[0] + gap) / 2, top],
+    [(A4[0] - cw) / 2, top - ch - gap],
+  ]
+  codes.forEach((code, i) => {
+    const [x, y] = slots[i]
+    drawCard(page, fonts, code, x, y, k)
+    page.drawRectangle({ x, y: y - ch, width: cw, height: ch, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.5, borderDashArray: [4, 3] })
+  })
+  await writeFile(path.join(outDir, 'print', 'sabroso-qr-all-cards-A4.pdf'), await doc.save())
 }
 
 await writeFile(

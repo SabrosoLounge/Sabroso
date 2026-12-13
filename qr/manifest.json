@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-13T23:43:56.840Z",
+  "site": "https://sabroso-lounge.vercel.app",
+  "errorCorrection": "H",
+  "quietZoneModules": 4,
+  "testOnly": false,
+  "codes": [
+    {
+      "name": "main",
+      "url": "https://sabroso-lounge.vercel.app/"
+    },
+    {
+      "name": "menu",
+      "url": "https://sabroso-lounge.vercel.app/menu"
+    },
+    {
+      "name": "reviews",
+      "url": "https://sabroso-lounge.vercel.app/review"
+    }
+  ]
+}

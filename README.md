@@ -100,7 +100,7 @@ The live address is set in `src/config/links.ts` (`productionUrl`, currently htt
 ## 6. QR codes (after deployment)
 
 ```powershell
-npm run qr -- --url https://your-final-domain.com
+npm run qr -- --url https://sabroso-lounge.vercel.app
 npm run test:qr -- --online
 ```
 
@@ -111,7 +111,8 @@ This creates `qr/`:
 | `sabroso-qr-main.png/.svg` | Landing page |
 | `sabroso-qr-menu.png/.svg` | Digital menu (`/menu`) |
 | `sabroso-qr-reviews.png/.svg` | Google Reviews (via `/review`) |
-| `print/*-card.png/.svg` | Ready-to-print labelled cards |
+| `print/*-card.png/.svg/.pdf` | Ready-to-print labelled cards (PDF is vector, 101.6 × 127 mm) |
+| `print/sabroso-qr-all-cards-A4.pdf` | All three cards on one A4 page with cut lines |
 | `manifest.json` | Exact URL inside each code |
 
 - 2400 px PNG at 300 dpi. The SVG is vector, so the printer can use any size.
