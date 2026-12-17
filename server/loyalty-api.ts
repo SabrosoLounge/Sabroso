@@ -1,7 +1,7 @@
 /**
  * SABROSO loyalty stamp card – the whole server side.
  *
- * Runs as ONE Netlify Function (netlify/functions/api.mts) at /api/*, and locally inside
+ * Runs as ONE Cloudflare Pages Function (functions/api/[[path]].ts) at /api/*, and locally inside
  * `npm run dev` / the tests against an in-memory Postgres (PGlite). It never talks to the
  * database directly: it only receives a `sql(text, params)` function, so the same code runs
  * on Neon (production) and PGlite (tests).

@@ -50,11 +50,11 @@ export const whatsapp = {
 
 /** Internal site paths. QR codes point at these, so keep them stable. */
 /**
- * The live website address (Netlify free plan; the old sabroso-lounge.vercel.app redirects here). Used for canonical links, social-share
+ * The live website address (Cloudflare Pages free plan; the old sabroso-lounge.vercel.app redirects here). Used for canonical links, social-share
  * previews, robots.txt / sitemap.xml and the printed QR codes. If you move to your own domain,
  * change it here (or set SITE_URL in the host's settings) and regenerate the QR codes.
  */
-export const productionUrl = 'https://sabroso-lounge.netlify.app'
+export const productionUrl = 'https://sabroso-lounge.pages.dev'
 
 export const sitePaths = {
   home: '/',

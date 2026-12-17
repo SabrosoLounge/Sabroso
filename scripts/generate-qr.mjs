@@ -66,7 +66,8 @@ const isTemporary =
   host.includes('[') ||
   /-[a-z0-9]{9}-[a-z0-9-]+\.vercel\.app$/.test(host) || // Vercel per-deploy preview URLs
   /^deploy-preview-\d+--/.test(host) || // Netlify deploy previews
-  /^[0-9a-f]{24}--/.test(host) // Netlify per-deploy permalinks
+  /^[0-9a-f]{24}--/.test(host) || // Netlify per-deploy permalinks
+  /^[0-9a-f]{8}\.[^.]+\.pages\.dev$/.test(host) // Cloudflare Pages per-deploy previews
 if (isTemporary && !allowTest) {
   console.error(`Refusing to create production QR codes for a temporary/local address: ${site.origin}`)
   console.error('Use the final https:// domain (production URL), not localhost or a preview link.')

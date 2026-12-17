@@ -1,0 +1,6 @@
+# Cloudflare Pages project (free plan). Deploy: npm run build, then npx wrangler pages deploy
+# The loyalty API is functions/api/[[path]].ts; its secrets are set in the Cloudflare dashboard.
+name = "sabroso-lounge"
+pages_build_output_dir = "./dist"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]

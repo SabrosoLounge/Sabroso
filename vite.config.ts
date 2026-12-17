@@ -17,7 +17,7 @@ const escapeHtml = (s: string) =>
  *   even without SPA rewrite rules (important for printed QR codes):
  *     dist/menu/index.html   → the app, with menu title/description
  *     dist/review/index.html → instant redirect to the Google review page
- *     dist/404.html          → the app with noindex; served by Vercel/Netlify for unknown
+ *     dist/404.html          → the app with noindex; served by the host (Cloudflare Pages) for unknown
  *                              paths, where the app shows its branded "not found" page
  *     dist/robots.txt, dist/sitemap.xml (when the site URL is known)
  */

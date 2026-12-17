@@ -11,7 +11,7 @@ import { createLoyaltyApi, normalizeMobile } from '../server/loyalty-api.ts'
 
 const db = new PGlite()
 const sql = async (text, params = []) => (await db.query(text, params)).rows
-// Local test values only (not the real PIN/password, which live in Netlify settings).
+// Local test values only (not the real PIN/password, which live in Cloudflare settings).
 const env = { STAFF_PIN: '246810', ADMIN_PASSWORD: 'test-admin-password' }
 const handle = createLoyaltyApi(sql, env)
 

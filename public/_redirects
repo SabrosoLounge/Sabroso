@@ -1,0 +1,8 @@
+# Cloudflare Pages: app pages without a file of their own. /menu and /review are real files
+# in dist (see vite.config.ts); any other unknown address gets dist/404.html with status 404.
+/loyalty   /  200
+/card      /  200
+/card/*    /  200
+/s/*       /  200
+/staff     /  200
+/admin     /  200

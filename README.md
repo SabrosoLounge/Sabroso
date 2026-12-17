@@ -1,7 +1,7 @@
 # SABROSO Lounge – Digital Experience
 
 Mobile-first brand landing page + digital menu for **SABROSO Lounge – Lounge and Coffee House**.
-React 19 · TypeScript · Vite · Tailwind CSS 4, hosted free on **Netlify** (https://sabroso-lounge.netlify.app) with a free **Neon** Postgres database for the loyalty card. The old https://sabroso-lounge.vercel.app forwards every address to Netlify, so QR codes printed with it keep working.
+React 19 · TypeScript · Vite · Tailwind CSS 4, hosted free on **Cloudflare Pages** (https://sabroso-lounge.pages.dev) with a free **Neon** Postgres database for the loyalty card. The old https://sabroso-lounge.vercel.app forwards every address there, so QR codes printed with it keep working. (Netlify was tried first, but `netlify.app` addresses don't open from Egyptian networks.)
 
 | Page | Path | What it is |
 |---|---|---|
@@ -86,13 +86,13 @@ Edit `src/config/links.ts` only.
 4. Mistake? **Undo last action** works for 15 minutes. A second stamp within 5 minutes is refused (double scan).
 5. Customer lost their phone or cleared it? Cashier → **Find by mobile** → **Show card code** → the customer scans it to get their card back. Registering again with the same number is refused, so nobody can take over someone else's card.
 
-**Security**: customers can only read their own card. Stamps and free drinks need a session from the staff PIN; `/admin` needs the admin password. Both secrets are stored only in Netlify's environment variables, never in the code. After 8 wrong tries from one connection (or 40 overall) logins pause for 15 minutes.
+**Security**: customers can only read their own card. Stamps and free drinks need a session from the staff PIN; `/admin` needs the admin password. Both secrets are stored only as Cloudflare secrets, never in the code. After 8 wrong tries from one connection (or 40 overall) logins pause for 15 minutes.
 
 **Admin** (`/admin`): filter **Not visited 21+ days** (the number is adjustable), **Free drink ready**, **No stamps yet**, search. **Export Excel / CSV** has local numbers and a WhatsApp link per customer. **Export for Google Contacts** imports at contacts.google.com; once the contacts sync to the phone, create the broadcast list in the WhatsApp Business app. Broadcasts only reach customers who have saved your number.
 
-**Server code**: `server/loyalty-api.ts` (all rules, run as the Netlify Function `netlify/functions/api.mts` at `/api/*`). The database tables are created automatically on first use. `npm run test:loyalty` runs 51 checks against an in-memory Postgres. `npm run dev` / `npm run preview` include a local API with a throwaway in-memory database. Put test values for `STAFF_PIN` and `ADMIN_PASSWORD` in `.env.local` (see `.env.example`).
+**Server code**: `server/loyalty-api.ts` (all rules, run as the Cloudflare Pages Function `functions/api/[[path]].ts` at `/api/*`). The database tables are created automatically on first use. `npm run test:loyalty` runs 51 checks against an in-memory Postgres. `npm run dev` / `npm run preview` include a local API with a throwaway in-memory database. Put test values for `STAFF_PIN` and `ADMIN_PASSWORD` in `.env.local` (see `.env.example`).
 
-**Netlify environment variables** (Site configuration → Environment variables):
+**Cloudflare secrets** (dash.cloudflare.com → Workers & Pages → sabroso-lounge → Settings → Variables and Secrets, type **Secret**, environment Production):
 
 | Variable | Value |
 |---|---|
@@ -100,31 +100,39 @@ Edit `src/config/links.ts` only.
 | `STAFF_PIN` | 6+ digits, shared with cashiers only |
 | `ADMIN_PASSWORD` | 12+ characters, owner only |
 
-Check the setup at `/api/health`: it reports `db`, `staffPinSet` and `adminPasswordSet` as true / false, never the values. After changing a variable, redeploy (Deploys → Trigger deploy).
+Check the setup at `/api/health`: it reports `db`, `staffPinSet` and `adminPasswordSet` as true / false, never the values. After changing a secret, deploy again (section 6) so it takes effect.
 
-**Free plan notes**: Netlify Free is 300 credits a month and each production deploy (each push to `main`) costs 15, so about 20 updates a month. Neon Free sleeps after 5 idle minutes, so the first request after a quiet spell takes about a second longer.
+**Free plan notes**: Cloudflare Pages Free allows commercial use, 500 deploys a month and 100,000 API requests a day. Neon Free sleeps after 5 idle minutes, so the first request after a quiet spell takes about a second longer.
 
 ---
 
-## 6. Deploy (Netlify)
+## 6. Deploy (Cloudflare Pages)
 
-The site deploys from GitHub (`SabrosoLounge/Sabroso`, branch `main`) to Netlify on every push (`netlify.toml`: build, `/api` function, page rewrites, headers). Manual drag-and-drop deploys can't be used: the loyalty API needs the function.
+Deploys are made from this folder with the Cloudflare CLI (pushing to GitHub does **not** deploy to Cloudflare):
 
-**Vercel (old address)**: `vercel.json` turns the old Vercel project into a redirect only. Every path forwards to the same path on Netlify, so the codes printed with `sabroso-lounge.vercel.app` still work. Keep that Vercel project; deleting it would break those printed codes.
+```powershell
+npx wrangler login
+npm run build
+npx wrangler pages deploy --branch main
+```
+
+`wrangler.toml` holds the project settings; `public/_redirects` (app pages) and `public/_headers` (security / noindex headers) are copied into `dist`; `functions/` is the `/api` function. Drag-and-drop uploads in the dashboard can't be used: they skip the function. After changing a secret, deploy again so it takes effect.
+
+**Vercel (old address)**: `vercel.json` turns the old Vercel project into a redirect only. Every path forwards to the same path on Cloudflare Pages, so the codes printed with `sabroso-lounge.vercel.app` still work. Keep that Vercel project; deleting it would break those printed codes.
 
 ### Custom domain (e.g. `sabrosolounge.com`)
 
-Netlify: **Domain management → Add a domain**. Vercel: **Settings → Domains**. Follow the DNS records they show at your domain registrar. HTTPS is issued automatically.
+Cloudflare Pages: **Custom domains → Set up a domain**. Vercel: **Settings → Domains**. Follow the DNS records they show at your domain registrar. HTTPS is issued automatically.
 **Decide the final domain before printing QR codes.** The codes encode the address.
 
-The live address is set in `src/config/links.ts` (`productionUrl`, currently https://sabroso-lounge.netlify.app). Canonical links, social-share previews, robots.txt and sitemap.xml use it. If you move to your own domain, change it there (or set `SITE_URL` in the host's settings), push, and regenerate the QR codes. Unknown addresses show the site's own "not found" page via `dist/404.html`.
+The live address is set in `src/config/links.ts` (`productionUrl`, currently https://sabroso-lounge.pages.dev). Canonical links, social-share previews, robots.txt and sitemap.xml use it. If you move to your own domain, change it there (or set `SITE_URL` in the host's settings), push, and regenerate the QR codes. Unknown addresses show the site's own "not found" page via `dist/404.html`.
 
 ---
 
 ## 7. QR codes (after deployment)
 
 ```powershell
-npm run qr -- --url https://sabroso-lounge.netlify.app
+npm run qr -- --url https://sabroso-lounge.pages.dev
 npm run test:qr -- --online
 ```
 

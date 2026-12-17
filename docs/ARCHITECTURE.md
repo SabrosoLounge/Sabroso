@@ -25,7 +25,7 @@ Menu
 
 ```
 customer phone ── /loyalty, /card/<card> ─┐
-cashier phone ─── /s/<card>, /staff ──────┼─ fetch /api/* ─▶ Netlify Function (netlify/functions/api.mts)
+cashier phone ─── /s/<card>, /staff ──────┼─ fetch /api/* ─▶ Cloudflare Pages Function (functions/api/[[path]].ts)
 owner ─────────── /admin ─────────────────┘                    └─ server/loyalty-api.ts ─▶ Neon Postgres
 ```
 

@@ -2,12 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "echo \"redirect only: nothing to install\"",
-  "buildCommand": "mkdir -p dist && echo \"Moved to https://sabroso-lounge.netlify.app\" > dist/index.html",
+  "buildCommand": "mkdir -p dist && echo \"Moved to https://sabroso-lounge.pages.dev\" > dist/index.html",
   "outputDirectory": "dist",
   "redirects": [
     {
       "source": "/:path*",
-      "destination": "https://sabroso-lounge.netlify.app/:path*",
+      "destination": "https://sabroso-lounge.pages.dev/:path*",
       "permanent": false
     }
   ]
