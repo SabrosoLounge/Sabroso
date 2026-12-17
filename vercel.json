@@ -2,9 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "echo \"redirect only: nothing to install\"",
-  "buildCommand": "mkdir -p dist && echo \"Moved to https://sabroso-lounge.pages.dev\" > dist/index.html",
+  "buildCommand": "mkdir -p dist && printf '%s' '<!doctype html><meta charset=utf-8><title>SABROSO Lounge</title><meta http-equiv=refresh content=\"0;url=https://sabroso-lounge.pages.dev/\"><script>location.replace(\"https://sabroso-lounge.pages.dev\"+location.pathname+location.search+location.hash)</script><a href=\"https://sabroso-lounge.pages.dev/\">SABROSO Lounge</a>' > dist/index.html",
   "outputDirectory": "dist",
   "redirects": [
+    {
+      "source": "/",
+      "destination": "https://sabroso-lounge.pages.dev/",
+      "permanent": false
+    },
     {
       "source": "/:path*",
       "destination": "https://sabroso-lounge.pages.dev/:path*",
