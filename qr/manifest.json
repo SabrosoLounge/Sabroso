@@ -1,21 +1,25 @@
 {
-  "generatedAt": "2026-12-13T23:43:56.840Z",
-  "site": "https://sabroso-lounge.vercel.app",
+  "generatedAt": "2026-12-17T00:06:03.891Z",
+  "site": "https://sabroso-lounge.netlify.app",
   "errorCorrection": "H",
   "quietZoneModules": 4,
   "testOnly": false,
   "codes": [
     {
       "name": "main",
-      "url": "https://sabroso-lounge.vercel.app/"
+      "url": "https://sabroso-lounge.netlify.app/"
     },
     {
       "name": "menu",
-      "url": "https://sabroso-lounge.vercel.app/menu"
+      "url": "https://sabroso-lounge.netlify.app/menu"
     },
     {
       "name": "reviews",
-      "url": "https://sabroso-lounge.vercel.app/review"
+      "url": "https://sabroso-lounge.netlify.app/review"
+    },
+    {
+      "name": "loyalty",
+      "url": "https://sabroso-lounge.netlify.app/loyalty"
     }
   ]
 }

@@ -9,7 +9,7 @@
  *   sabroso-qr-<name>.svg        vector, scales to any print size
  *   print/sabroso-qr-<name>-card.svg / .png   labelled card (1200 × 1500 px, 300 dpi ≈ 10 × 12.7 cm)
  *   print/sabroso-qr-<name>-card.pdf          the same card as a vector PDF (101.6 × 127 mm)
- *   print/sabroso-qr-all-cards-A4.pdf         all three cards on one A4 page with cut lines
+ *   print/sabroso-qr-all-cards-A4.pdf         all four cards on one A4 page with cut lines
  *   manifest.json                what each code opens + when it was made
  *
  * Codes:
@@ -18,6 +18,7 @@
  *   3 reviews  → <url>/review  (redirects to the Google review form; change the target later in
  *                src/config/links.ts without reprinting). Use `--review direct` to encode the
  *                Google URL itself instead.
+ *   4 loyalty  → <url>/loyalty (table QR: customers join the stamp card)
  *
  * Error correction H (≈30 % damage tolerance) and the standard 4-module white quiet zone.
  * Localhost, IP addresses and http:// URLs are refused for production codes.
@@ -82,6 +83,7 @@ const codes = [
     subtitle: 'Scan to rate your visit',
     url: reviewMode === 'direct' ? googleLinks.writeReview : `${base}${sitePaths.review}`,
   },
+  { name: 'loyalty', title: 'STAMP CARD', subtitle: '5 stamps = 1 free drink', url: `${base}${sitePaths.loyalty}` },
 ]
 
 /** Builds a crisp SVG path (one square per dark module) from the QR matrix. */
@@ -216,7 +218,7 @@ for (const code of codes) {
 }
 
 {
-  // A4 sheet: 2 + 1 cards at 90 % (QR ≈ 73 mm wide), wide margins for home/office printers, dashed cut lines.
+  // A4 sheet: 2 × 2 cards at 90 % (QR ≈ 73 mm wide), wide margins for home/office printers, dashed cut lines.
   const { doc, fonts } = await newPdf('SABROSO QR codes – A4 print sheet')
   const A4 = [595.28, 841.89]
   const page = doc.addPage(A4)
@@ -228,7 +230,8 @@ for (const code of codes) {
   const slots = [
     [(A4[0] - cw * 2 - gap) / 2, top],
     [(A4[0] + gap) / 2, top],
-    [(A4[0] - cw) / 2, top - ch - gap],
+    [(A4[0] - cw * 2 - gap) / 2, top - ch - gap],
+    [(A4[0] + gap) / 2, top - ch - gap],
   ]
   codes.forEach((code, i) => {
     const [x, y] = slots[i]

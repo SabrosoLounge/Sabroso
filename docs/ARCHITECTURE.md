@@ -21,6 +21,20 @@ Menu
 - `available: false` hides an item without deleting it (e.g. sold out).
 - `audit` links an item to `MENU_AUDIT.md`. It is never shown to customers.
 
+## Loyalty stamp card (implemented)
+
+```
+customer phone ── /loyalty, /card/<card> ─┐
+cashier phone ─── /s/<card>, /staff ──────┼─ fetch /api/* ─▶ Netlify Function (netlify/functions/api.mts)
+owner ─────────── /admin ─────────────────┘                    └─ server/loyalty-api.ts ─▶ Neon Postgres
+```
+
+- **Pages** (`src/loyalty/`): lazy-loaded, so the landing page and menu bundles don't grow. All text is in `src/loyalty/i18n.ts` (Arabic + English, RTL, Cairo font).
+- **API** (`server/loyalty-api.ts`): one module with every rule. It only receives a `sql(text, params)` function: Neon's HTTP driver in production, PGlite (in-memory Postgres) in `npm run test:loyalty` and `npm run dev`.
+- **Tables** (created on first request): `loyalty_customers` (card token, name, mobile unique, stamps, totals, last visit), `loyalty_events` (stamp / redeem log with bill amount and undo), `loyalty_sessions` (hashed staff / admin session tokens), `loyalty_attempts` (rate limiting).
+- **Atomic rules**: stamping is one SQL statement. It only succeeds if the card has fewer than 5 stamps and wasn't stamped in the last 5 minutes, so two cashiers can't double-stamp.
+- **Card token**: 128-bit random, in the card URL and the card QR. It identifies the card, but stamping still needs a staff session.
+
 ## Roadmap hooks (not implemented)
 
 | Future feature | Where it plugs in |
@@ -29,9 +43,9 @@ Menu
 | Cart & ordering | Set `features.ordering` to true. Add a `CartProvider` (React context) around `<App/>`, an "Add" button inside `MenuItemRow` / `PhotoItemCard` behind the flag, and `/cart` and `/order` routes in `App.tsx`. |
 | Order submission & tracking | New `src/services/orderService.ts` (API client) and an `/order/:id` route. Needs a backend (e.g. serverless functions on the same host). |
 | POS integration | Map items by `posCode`. A sync job can write `menu.json` that `loadMenu()` fetches instead of the static import. |
-| Admin dashboard | Separate `/admin` app or headless CMS that edits the same JSON shape. The site then reads it via `loadMenu()`. |
+| Menu admin | A headless CMS or an extra `/admin` section that edits the same JSON shape. The site then reads it via `loadMenu()`. The loyalty `/admin` login and sessions can be reused. |
 | WhatsApp | Already wired: `whatsapp.enabled` in `src/config/links.ts`. |
-| Arabic version | Add `nameAr?` to `MenuItem` and a language toggle. Oswald/Manrope would be paired with an Arabic font (e.g. Cairo). |
+| Arabic menu | The loyalty pages are already bilingual (`src/loyalty/i18n.ts`, Cairo font, RTL). For the menu, add `nameAr?` to `MenuItem` and reuse that language switch. |
 
 ## Build pipeline
 

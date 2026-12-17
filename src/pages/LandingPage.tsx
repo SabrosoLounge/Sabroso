@@ -94,6 +94,22 @@ export function LandingPage() {
         </Link>
 
         <LinkCard
+          title="Loyalty Card · بطاقة الولاء"
+          subtitle="5 stamps = 1 free drink · ٥ أختام = مشروب مجاني"
+          to={sitePaths.loyalty}
+          accent="var(--color-brand)"
+          icon={
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+              <circle cx="7.5" cy="12" r="1.6" />
+              <circle cx="12" cy="12" r="1.6" />
+              <circle cx="16.5" cy="12" r="1.6" strokeDasharray="2 1.6" />
+            </svg>
+          }
+          delay={110}
+        />
+
+        <LinkCard
           title="Google Reviews"
           subtitle="Enjoyed your visit? Rate us"
           to={googleLinks.writeReview}

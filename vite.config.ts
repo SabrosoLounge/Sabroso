@@ -1,5 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
@@ -103,11 +105,50 @@ function sabrosoPages(siteUrl: string): Plugin {
       emit('404.html', notFoundHtml)
 
       if (siteUrl) {
-        emit('robots.txt', `User-agent: *\nAllow: /\nDisallow: /review\n\nSitemap: ${abs('/sitemap.xml')}\n`)
-        const urls = [sitePaths.home, sitePaths.menu].map((p) => `  <url><loc>${abs(p)}</loc></url>`).join('\n')
+        emit('robots.txt', `User-agent: *\nAllow: /\nDisallow: /review\nDisallow: /card\nDisallow: /s/\nDisallow: /staff\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${abs('/sitemap.xml')}\n`)
+        const urls = [sitePaths.home, sitePaths.menu, sitePaths.loyalty].map((p) => `  <url><loc>${abs(p)}</loc></url>`).join('\n')
         emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`)
       }
     },
+  }
+}
+
+/**
+ * Local loyalty API for `npm run dev` / `npm run preview`: the real server code
+ * (server/loyalty-api.ts) on an in-memory Postgres (PGlite), so everything can be tried
+ * without a Neon account. Data is lost when the server stops. Never part of the build.
+ * Set STAFF_PIN and ADMIN_PASSWORD in .env.local to try the staff and admin pages.
+ */
+function loyaltyDevApi(env: Record<string, string>): Plugin {
+  let handle: Promise<(req: Request, ip: string) => Promise<Response>> | undefined
+  const load = async () => {
+    const { PGlite } = await import('@electric-sql/pglite')
+    const mod = (await import(pathToFileURL(resolve('server/loyalty-api.ts')).href)) as typeof import('./server/loyalty-api.ts')
+    const db = new PGlite()
+    return mod.createLoyaltyApi(async (text, params) => (await db.query(text, params ?? [])).rows as Record<string, unknown>[], {
+      STAFF_PIN: env.STAFF_PIN,
+      ADMIN_PASSWORD: env.ADMIN_PASSWORD,
+    })
+  }
+  const middleware = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (!req.url?.startsWith('/api/')) return next()
+    const chunks: Buffer[] = []
+    for await (const c of req) chunks.push(c as Buffer)
+    const request = new Request(`http://localhost${req.url}`, {
+      method: req.method,
+      headers: req.headers as Record<string, string>,
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
+    })
+    const response = await (await (handle ??= load()))(request, req.socket.remoteAddress ?? 'local')
+    res.statusCode = response.status
+    response.headers.forEach((v, k) => res.setHeader(k, v))
+    res.end(Buffer.from(await response.arrayBuffer()))
+  }
+  return {
+    name: 'sabroso-loyalty-dev-api',
+    apply: (_config, { command, isPreview }) => command === 'serve' || !!isPreview,
+    configureServer: (server) => void server.middlewares.use(middleware),
+    configurePreviewServer: (server) => void server.middlewares.use(middleware),
   }
 }
 
@@ -118,7 +159,7 @@ export default defineConfig(({ mode }) => {
   const siteUrl = (env.SITE_URL || productionUrl).trim()
 
   return {
-    plugins: [react(), tailwindcss(), sabrosoPages(siteUrl)],
+    plugins: [react(), tailwindcss(), sabrosoPages(siteUrl), loyaltyDevApi(env)],
     build: {
       target: 'es2020',
       assetsInlineLimit: 2048,

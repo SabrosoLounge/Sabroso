@@ -50,15 +50,24 @@ export const whatsapp = {
 
 /** Internal site paths. QR codes point at these, so keep them stable. */
 /**
- * The live website address (Vercel production domain). Used for canonical links, social-share
+ * The live website address (Netlify free plan; the old sabroso-lounge.vercel.app redirects here). Used for canonical links, social-share
  * previews, robots.txt / sitemap.xml and the printed QR codes. If you move to your own domain,
  * change it here (or set SITE_URL in the host's settings) and regenerate the QR codes.
  */
-export const productionUrl = 'https://sabroso-lounge.vercel.app'
+export const productionUrl = 'https://sabroso-lounge.netlify.app'
 
 export const sitePaths = {
   home: '/',
   menu: '/menu',
   /** Redirects to googleLinks.writeReview. Lets you change the review target without reprinting QR codes. */
   review: '/review',
+  /** Loyalty stamp card: table QR → join page. */
+  loyalty: '/loyalty',
+  /** Customer's personal card: /card/<card token>. */
+  card: '/card',
+  /** Cashier screen; a customer's card QR opens /s/<card token>. */
+  staff: '/staff',
+  staffCard: '/s',
+  /** Password-protected customer list. */
+  admin: '/admin',
 } as const

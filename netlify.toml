@@ -5,12 +5,69 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# /menu and /review exist as real files in dist (see vite.config.ts); everything else
-# falls back to the app so unknown paths show the branded 404 page.
+[functions]
+  node_bundler = "esbuild"
+
+# Loyalty API (netlify/functions/api.mts). Must come before the catch-all below.
 [[redirects]]
-  from = "/*"
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# App pages without a file of their own. /menu and /review are real files in dist
+# (see vite.config.ts); any other unknown address gets dist/404.html with status 404.
+[[redirects]]
+  from = "/loyalty"
   to = "/index.html"
   status = 200
+
+[[redirects]]
+  from = "/card"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/card/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/s/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/staff"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/index.html"
+  status = 200
+
+# Private loyalty pages: never in search results, never cached.
+[[headers]]
+  for = "/s/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/card/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/staff"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/assets/*"

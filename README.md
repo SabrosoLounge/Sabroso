@@ -1,13 +1,17 @@
 # SABROSO Lounge – Digital Experience
 
 Mobile-first brand landing page + digital menu for **SABROSO Lounge – Lounge and Coffee House**.
-React 19 · TypeScript · Vite · Tailwind CSS 4. Static site: no server or database needed.
+React 19 · TypeScript · Vite · Tailwind CSS 4, hosted free on **Netlify** (https://sabroso-lounge.netlify.app) with a free **Neon** Postgres database for the loyalty card. The old https://sabroso-lounge.vercel.app forwards every address to Netlify, so QR codes printed with it keep working.
 
 | Page | Path | What it is |
 |---|---|---|
 | Landing | `/` | Logo, socials, Digital Menu, Google Reviews, Instagram, TikTok, Facebook |
 | Digital menu | `/menu` | 22 categories, 200 items, S/M prices in EGP, search, sticky category bar. Deep links like `/menu#pizza` |
 | Review redirect | `/review` | Sends visitors straight to SABROSO's Google "write a review" form (used by QR code 3) |
+| Loyalty: join | `/loyalty` | Table QR (code 4). Customer registers once with name + mobile (Arabic / English) |
+| Loyalty: my card | `/card/<card>` | The customer's stamp card with their QR; can be saved to the home screen |
+| Loyalty: cashier | `/staff`, `/s/<card>` | Scanning a customer's card QR opens this. Staff PIN needed to add a stamp or give the free drink |
+| Loyalty: admin | `/admin` | Password protected: customers, visits, last visit, "not visited 21+ days", Excel / Google Contacts export |
 
 ---
 
@@ -71,36 +75,56 @@ Edit `src/config/links.ts` only.
 
 ---
 
-## 5. Deploy (Netlify or Vercel)
+## 5. Loyalty stamp card
 
-Both work out of the box (`netlify.toml` / `vercel.json` included): HTTPS, custom domains and permanent URLs. Deploying needs **your** account, so these steps are yours.
+**Rules** (`src/config/loyalty.ts`): 1 stamp per bill of **500 EGP** or more. After **5** stamps the next visit is **1 free drink**; giving it restarts the card at 0.
 
-### Option A – Netlify (simplest, no Git needed)
+**How it works in the café**
+1. The customer scans the table QR (`/loyalty`), enters name + mobile once, and gets their card at `/card/…`. It stays on their phone and can be added to the home screen.
+2. At the till, the cashier scans the QR on the customer's card with the **cashier phone's camera**. That opens `/s/…`. The first time per shift, the cashier enters the **staff PIN**; the phone then stays unlocked for 12 hours (**Lock** button to end it).
+3. Cashier types the bill total → **Add stamp**. With 5 stamps the screen shows **Give free drink** instead.
+4. Mistake? **Undo last action** works for 15 minutes. A second stamp within 5 minutes is refused (double scan).
+5. Customer lost their phone or cleared it? Cashier → **Find by mobile** → **Show card code** → the customer scans it to get their card back. Registering again with the same number is refused, so nobody can take over someone else's card.
 
-1. Run `npm run build`. This creates the `dist` folder.
-2. Sign in at https://app.netlify.com → **Add new site → Deploy manually** → drag the `dist` folder in.
-3. **Site configuration → Change site name** → e.g. `sabroso-lounge`. Your permanent URL is then `https://sabroso-lounge.netlify.app`.
-4. For later updates, drag a new `dist` folder onto the site's **Deploys** tab. The URL stays the same, so printed QR codes keep working.
+**Security**: customers can only read their own card. Stamps and free drinks need a session from the staff PIN; `/admin` needs the admin password. Both secrets are stored only in Netlify's environment variables, never in the code. After 8 wrong tries from one connection (or 40 overall) logins pause for 15 minutes.
 
-### Option B – Vercel (via GitHub, auto-deploys on every change)
+**Admin** (`/admin`): filter **Not visited 21+ days** (the number is adjustable), **Free drink ready**, **No stamps yet**, search. **Export Excel / CSV** has local numbers and a WhatsApp link per customer. **Export for Google Contacts** imports at contacts.google.com; once the contacts sync to the phone, create the broadcast list in the WhatsApp Business app. Broadcasts only reach customers who have saved your number.
 
-1. Put this folder in a GitHub repository.
-2. Sign in at https://vercel.com → **Add New → Project** → import the repo. Vercel detects Vite. Press **Deploy**.
-3. Use the **production** domain (`https://<project>.vercel.app`), not the long per-deploy preview links.
+**Server code**: `server/loyalty-api.ts` (all rules, run as the Netlify Function `netlify/functions/api.mts` at `/api/*`). The database tables are created automatically on first use. `npm run test:loyalty` runs 51 checks against an in-memory Postgres. `npm run dev` / `npm run preview` include a local API with a throwaway in-memory database. Put test values for `STAFF_PIN` and `ADMIN_PASSWORD` in `.env.local` (see `.env.example`).
+
+**Netlify environment variables** (Site configuration → Environment variables):
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Neon connection string (Neon → Connect) |
+| `STAFF_PIN` | 6+ digits, shared with cashiers only |
+| `ADMIN_PASSWORD` | 12+ characters, owner only |
+
+Check the setup at `/api/health`: it reports `db`, `staffPinSet` and `adminPasswordSet` as true / false, never the values. After changing a variable, redeploy (Deploys → Trigger deploy).
+
+**Free plan notes**: Netlify Free is 300 credits a month and each production deploy (each push to `main`) costs 15, so about 20 updates a month. Neon Free sleeps after 5 idle minutes, so the first request after a quiet spell takes about a second longer.
+
+---
+
+## 6. Deploy (Netlify)
+
+The site deploys from GitHub (`SabrosoLounge/Sabroso`, branch `main`) to Netlify on every push (`netlify.toml`: build, `/api` function, page rewrites, headers). Manual drag-and-drop deploys can't be used: the loyalty API needs the function.
+
+**Vercel (old address)**: `vercel.json` turns the old Vercel project into a redirect only. Every path forwards to the same path on Netlify, so the codes printed with `sabroso-lounge.vercel.app` still work. Keep that Vercel project; deleting it would break those printed codes.
 
 ### Custom domain (e.g. `sabrosolounge.com`)
 
 Netlify: **Domain management → Add a domain**. Vercel: **Settings → Domains**. Follow the DNS records they show at your domain registrar. HTTPS is issued automatically.
 **Decide the final domain before printing QR codes.** The codes encode the address.
 
-The live address is set in `src/config/links.ts` (`productionUrl`, currently https://sabroso-lounge.vercel.app). Canonical links, social-share previews, robots.txt and sitemap.xml use it. If you move to your own domain, change it there (or set `SITE_URL` in the host's settings), push, and regenerate the QR codes. Unknown addresses show the site's own "not found" page via `dist/404.html`.
+The live address is set in `src/config/links.ts` (`productionUrl`, currently https://sabroso-lounge.netlify.app). Canonical links, social-share previews, robots.txt and sitemap.xml use it. If you move to your own domain, change it there (or set `SITE_URL` in the host's settings), push, and regenerate the QR codes. Unknown addresses show the site's own "not found" page via `dist/404.html`.
 
 ---
 
-## 6. QR codes (after deployment)
+## 7. QR codes (after deployment)
 
 ```powershell
-npm run qr -- --url https://sabroso-lounge.vercel.app
+npm run qr -- --url https://sabroso-lounge.netlify.app
 npm run test:qr -- --online
 ```
 
@@ -111,8 +135,9 @@ This creates `qr/`:
 | `sabroso-qr-main.png/.svg` | Landing page |
 | `sabroso-qr-menu.png/.svg` | Digital menu (`/menu`) |
 | `sabroso-qr-reviews.png/.svg` | Google Reviews (via `/review`) |
+| `sabroso-qr-loyalty.png/.svg` | Loyalty stamp card join page (`/loyalty`), for tables |
 | `print/*-card.png/.svg/.pdf` | Ready-to-print labelled cards (PDF is vector, 101.6 × 127 mm) |
-| `print/sabroso-qr-all-cards-A4.pdf` | All three cards on one A4 page with cut lines |
+| `print/sabroso-qr-all-cards-A4.pdf` | All four cards on one A4 page with cut lines |
 | `manifest.json` | Exact URL inside each code |
 
 - 2400 px PNG at 300 dpi. The SVG is vector, so the printer can use any size.
@@ -124,15 +149,16 @@ This creates `qr/`:
 
 Always scan the printed proof with an iPhone and an Android phone before mass printing.
 
-## 7. Quality checks
+## 8. Quality checks
 
 ```powershell
 npm run typecheck
 npm run lint
 npm run verify:menu
+npm run test:loyalty
 npm run build
 ```
 
-## 8. Future features
+## 9. Future features
 
 See `docs/ARCHITECTURE.md`: ordering, cart, add-ons, POS sync and admin dashboard all plug into the existing data model and service layer. None is built yet.
