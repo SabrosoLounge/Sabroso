@@ -141,3 +141,10 @@
     transform: none;
   }
 }
+
+/* Arabic words inside English pages (homepage buttons, QR card). Unlayered so it beats tracking/uppercase utilities. */
+.ar {
+  font-family: 'Cairo Variable', 'Cairo', system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}

@@ -1,36 +1,33 @@
 /**
- * Production QR codes for SABROSO Lounge.
+ * The ONE production QR code for SABROSO Lounge: it opens the homepage, which links to the
+ * menu, loyalty card, Google review, WhatsApp, location and socials.
  *
- *   npm run qr -- --url https://your-final-domain.com
- *   npm run qr -- --url https://your-final-domain.com --review direct
+ *   npm run qr -- --url https://sabroso-lounge.pages.dev
  *
  * Creates, in ./qr :
- *   sabroso-qr-<name>.png        2400 × 2400 px, black on white (screens, social, large print)
- *   sabroso-qr-<name>.svg        vector, scales to any print size
- *   print/sabroso-qr-<name>-card.svg / .png   labelled card (1200 × 1500 px, 300 dpi ≈ 10 × 12.7 cm)
- *   print/sabroso-qr-<name>-card.pdf          the same card as a vector PDF (101.6 × 127 mm)
- *   print/sabroso-qr-all-cards-A4.pdf         all four cards on one A4 page with cut lines
- *   manifest.json                what each code opens + when it was made
+ *   sabroso-qr-main.png / .svg              the bare code (2400 px PNG / vector SVG), black on white
+ *   print/sabroso-qr-card.pdf               print-shop file: A6 card (105 × 148 mm) + 3 mm bleed on every
+ *                                           side (page 111 × 154 mm), vector QR, fonts embedded
+ *   print/sabroso-qr-card.png               the same card at 300 dpi, trimmed to A6 (1240 × 1748 px)
+ *   print/sabroso-qr-card-A4-4up.pdf        4 cards on one A4 page with cut lines (home / office printers)
+ *   manifest.json                           what the code opens + when it was made
  *
- * Codes:
- *   1 main     → <url>/
- *   2 menu     → <url>/menu
- *   3 reviews  → <url>/review  (redirects to the Google review form; change the target later in
- *                src/config/links.ts without reprinting). Use `--review direct` to encode the
- *                Google URL itself instead.
- *   4 loyalty  → <url>/loyalty (table QR: customers join the stamp card)
+ * The card is Arabic + English. Arabic needs real text shaping, so the card is laid out in
+ * HTML and printed by the installed Chrome / Edge in headless mode.
  *
  * Error correction H (≈30 % damage tolerance) and the standard 4-module white quiet zone.
- * Localhost, IP addresses and http:// URLs are refused for production codes.
+ * Localhost, IP addresses, preview URLs and http:// URLs are refused for production codes.
  * Always run `npm run test:qr` afterwards.
  */
 import QRCode from 'qrcode'
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import sharp from 'sharp'
-import { mkdir, writeFile, rm } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { googleLinks, sitePaths } from '../src/config/links.ts'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { sitePaths } from '../src/config/links.ts'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
@@ -40,7 +37,6 @@ function arg(name, fallback) {
 }
 
 const rawUrl = arg('url', process.env.SITE_URL)
-const reviewMode = arg('review', 'redirect')
 const outDir = path.resolve(root, arg('out', 'qr'))
 const allowTest = process.argv.includes('--allow-test-url')
 
@@ -75,35 +71,19 @@ if (isTemporary && !allowTest) {
 }
 
 const base = site.origin + site.pathname.replace(/\/$/, '')
-const codes = [
-  { name: 'main', title: 'SABROSO LOUNGE', subtitle: 'Scan for our links', url: `${base}${sitePaths.home}` },
-  { name: 'menu', title: 'DIGITAL MENU', subtitle: 'Scan to view our menu', url: `${base}${sitePaths.menu}` },
-  {
-    name: 'reviews',
-    title: 'GOOGLE REVIEWS',
-    subtitle: 'Scan to rate your visit',
-    url: reviewMode === 'direct' ? googleLinks.writeReview : `${base}${sitePaths.review}`,
-  },
-  { name: 'loyalty', title: 'STAMP CARD', subtitle: '5 stamps = 1 free drink', url: `${base}${sitePaths.loyalty}` },
-]
+const code = { name: 'main', url: `${base}${sitePaths.home}` }
+const QUIET = 4 // modules of white margin on every side (ISO/IEC 18004 minimum)
 
-/** Builds a crisp SVG path (one square per dark module) from the QR matrix. */
-function qrSvgParts(text) {
+function qrParts(text) {
   const qr = QRCode.create(text, { errorCorrectionLevel: 'H' })
   const n = qr.modules.size
   const d = []
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      if (qr.modules.get(x, y)) d.push(`M${x} ${y}h1v1h-1z`)
-    }
-  }
-  return { n, path: d.join('') }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.modules.get(x, y)) d.push(`M${x} ${y}h1v1h-1z`)
+  return { n, d: d.join('') }
 }
 
-const QUIET = 4 // modules of white margin on every side (ISO/IEC 18004 minimum)
-
 function qrSvg(text) {
-  const { n, path: d } = qrSvgParts(text)
+  const { n, d } = qrParts(text)
   const size = n + QUIET * 2
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size * 10}" height="${size * 10}" shape-rendering="crispEdges">
@@ -113,149 +93,140 @@ function qrSvg(text) {
 `
 }
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+// ---------- Card (HTML → Chrome/Edge → PDF + PNG) ----------
+const font = async (rel) => `data:font/woff2;base64,${(await readFile(path.join(root, 'node_modules/@fontsource-variable', rel))).toString('base64')}`
+const fonts = {
+  oswald: await font('oswald/files/oswald-latin-wght-normal.woff2'),
+  manrope: await font('manrope/files/manrope-latin-wght-normal.woff2'),
+  cairoAr: await font('cairo/files/cairo-arabic-wght-normal.woff2'),
+  cairoLat: await font('cairo/files/cairo-latin-wght-normal.woff2'),
+}
+// Original logo (on black), only the empty margin trimmed away. The mark itself is untouched.
+const logo = `data:image/png;base64,${(await sharp(path.join(root, 'assets-source/logo/logo-on-black-2000.png')).trim({ background: '#000000', threshold: 30 }).png().toBuffer()).toString('base64')}`
 
-function cardSvg(code) {
-  const { n, path: d } = qrSvgParts(code.url)
-  const W = 1200
-  const H = 1500
-  const qrBox = 960 // includes quiet zone
-  const scale = qrBox / (n + QUIET * 2)
-  const x0 = (W - qrBox) / 2
-  const y0 = 230
-  const label = code.url.replace(/^https?:\/\//, '')
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-  <rect width="${W}" height="${H}" fill="#ffffff"/>
-  <rect x="${W / 2 - 60}" y="70" width="120" height="10" rx="5" fill="#c8141e"/>
-  <text x="${W / 2}" y="170" text-anchor="middle" font-family="Oswald, 'Arial Narrow', Arial, sans-serif" font-weight="700" font-size="78" letter-spacing="6" fill="#0a0a0b">${esc(code.title)}</text>
-  <g transform="translate(${x0} ${y0}) scale(${scale})" shape-rendering="crispEdges">
-    <path transform="translate(${QUIET} ${QUIET})" fill="#000000" d="${d}"/>
-  </g>
-  <text x="${W / 2}" y="${y0 + qrBox + 95}" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="54" fill="#0a0a0b">${esc(code.subtitle)}</text>
-  <text x="${W / 2}" y="${y0 + qrBox + 160}" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" fill="#555555">${esc(label.length > 60 ? label.slice(0, 57) + '…' : label)}</text>
-</svg>
-`
+const icon = {
+  menu: '<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h7"/>',
+  card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="7.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="16.5" cy="12" r="1.6"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z"/>',
+}
+const svgIcon = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`
+
+/** One A6 card. `bleed` (mm) extends the black background past the trim edge. */
+function cardHtml({ bleed }) {
+  const { n, d } = qrParts(code.url)
+  const size = n + QUIET * 2
+  const label = code.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  const feature = (i, en, ar) => `<div class="f"><span class="i">${svgIcon(i)}</span><span class="en">${en}</span><span class="ar">${ar}</span></div>`
+  return `<div class="card" style="padding:${bleed}mm">
+  <div class="trim">
+    <img class="logo" src="${logo}" alt="SABROSO Premium Coffee">
+    <div class="scan"><span class="en">SCAN ME</span><span class="dot"></span><span class="ar">امسح الكود</span></div>
+    <div class="qr"><svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path transform="translate(${QUIET} ${QUIET})" fill="#000" d="${d}"/></svg></div>
+    <div class="feats">
+      ${feature(icon.menu, 'Menu', 'المنيو')}
+      ${feature(icon.card, 'Loyalty card', 'بطاقة الولاء')}
+      ${feature(icon.star, 'Rate us', 'قيّمنا')}
+    </div>
+    <p class="more">WhatsApp · Location · Instagram · TikTok · Facebook</p>
+    <p class="url">${label}</p>
+  </div>
+</div>`
+}
+
+function pageHtml(body, { pageW, pageH }) {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: Oswald; src: url(${fonts.oswald}) format('woff2'); font-weight: 200 700; }
+@font-face { font-family: Manrope; src: url(${fonts.manrope}) format('woff2'); font-weight: 200 800; }
+@font-face { font-family: Cairo; src: url(${fonts.cairoAr}) format('woff2'); font-weight: 200 1000; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: Cairo; src: url(${fonts.cairoLat}) format('woff2'); font-weight: 200 1000; unicode-range: U+0000-00FF; }
+@page { size: ${pageW}mm ${pageH}mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: ${pageW}mm; height: ${pageH}mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; background: #fff; }
+.card { background: #000; color: #fff; width: fit-content; }
+.trim { width: 105mm; height: 148mm; display: flex; flex-direction: column; align-items: center; padding: 7mm 7mm 5.5mm; font-family: Manrope, sans-serif;
+  background: radial-gradient(70mm 55mm at 50% 0%, rgba(200,20,30,.28), transparent 70%), #000; }
+.logo { width: 31mm; height: auto; display: block; mix-blend-mode: lighten; } /* the logo's own black background melts into the card */
+.scan { margin-top: 3.6mm; display: flex; align-items: center; gap: 3mm; }
+.scan .en { font-family: Oswald, sans-serif; font-weight: 600; font-size: 15pt; letter-spacing: .22em; }
+.scan .ar { font-family: Cairo, sans-serif; font-weight: 800; font-size: 15pt; line-height: 1; }
+.dot { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: #e0242e; }
+.qr { margin-top: 2.8mm; width: 56mm; height: 56mm; background: #fff; border-radius: 4mm; padding: 1.5mm; box-shadow: 0 0 0 .6mm #c8141e; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.feats { margin-top: 4.6mm; width: 100%; display: flex; gap: 2.2mm; }
+.f { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .6mm; border: .3mm solid #3a3a3e; border-radius: 3mm; padding: 2.2mm 1mm 1.8mm; background: #121214; }
+.f .i { width: 6.5mm; height: 6.5mm; color: #e0242e; }
+.f .i svg { width: 100%; height: 100%; }
+.f .en { font-family: Oswald, sans-serif; font-weight: 500; font-size: 8.6pt; letter-spacing: .06em; text-transform: uppercase; }
+.f .ar { font-family: Cairo, sans-serif; font-weight: 700; font-size: 9pt; line-height: 1.1; color: #e6e6e6; }
+.more { margin-top: 2.6mm; font-size: 6.6pt; color: #a8a8ad; letter-spacing: .02em; }
+.url { margin-top: auto; font-size: 7.4pt; font-weight: 700; color: #fff; letter-spacing: .04em; }
+.sheet { width: ${pageW}mm; height: ${pageH}mm; display: grid; grid-template-columns: repeat(2, 99.75mm); grid-auto-rows: 140.6mm; gap: 5mm; justify-content: center; align-content: center; }
+.sheet .cell { width: 99.75mm; height: 140.6mm; overflow: hidden; outline: .2mm dashed #999; }
+.sheet .card { transform: scale(.95); transform-origin: 0 0; }
+</style></head><body>${body}</body></html>`
+}
+
+function findBrowser() {
+  const c = [
+    process.env.CHROME_PATH,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ].filter(Boolean)
+  const found = c.find((p) => existsSync(p))
+  if (!found) throw new Error('Chrome or Edge is needed to print the card (set CHROME_PATH).')
+  return found
+}
+
+const browser = findBrowser()
+const tmp = await mkdtemp(path.join(os.tmpdir(), 'sabroso-qr-'))
+function headless(htmlFile, args) {
+  execFileSync(browser, ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${path.join(tmp, 'profile')}`, '--virtual-time-budget=4000', ...args, pathToFileURL(htmlFile).href], { stdio: 'ignore', timeout: 120000 })
 }
 
 await rm(outDir, { recursive: true, force: true })
 await mkdir(path.join(outDir, 'print'), { recursive: true })
 
-for (const code of codes) {
-  const svg = qrSvg(code.url)
-  await writeFile(path.join(outDir, `sabroso-qr-${code.name}.svg`), svg)
-  await sharp(Buffer.from(svg), { density: 300 })
-    .resize(2400, 2400, { kernel: 'nearest' })
-    .flatten({ background: '#ffffff' })
-    .png()
-    .withMetadata({ density: 300 })
-    .toFile(path.join(outDir, `sabroso-qr-${code.name}.png`))
+// Bare code
+const svg = qrSvg(code.url)
+await writeFile(path.join(outDir, `sabroso-qr-${code.name}.svg`), svg)
+await sharp(Buffer.from(svg), { density: 300 }).resize(2400, 2400, { kernel: 'nearest' }).flatten({ background: '#ffffff' }).png().withMetadata({ density: 300 }).toFile(path.join(outDir, `sabroso-qr-${code.name}.png`))
 
-  const card = cardSvg(code)
-  await writeFile(path.join(outDir, 'print', `sabroso-qr-${code.name}-card.svg`), card)
-  await sharp(Buffer.from(card), { density: 72 })
-    .flatten({ background: '#ffffff' })
-    .png()
-    .withMetadata({ density: 300 })
-    .toFile(path.join(outDir, 'print', `sabroso-qr-${code.name}-card.png`))
-  console.log(`✓ ${code.name.padEnd(8)} ${code.url}`)
-}
+// Print-shop PDF: A6 + 3 mm bleed
+const BLEED = 3
+const cardPage = path.join(tmp, 'card.html')
+await writeFile(cardPage, pageHtml(cardHtml({ bleed: BLEED }), { pageW: 105 + BLEED * 2, pageH: 148 + BLEED * 2 }))
+headless(cardPage, ['--no-pdf-header-footer', `--print-to-pdf=${path.join(outDir, 'print', 'sabroso-qr-card.pdf')}`])
 
-// ---------- Vector PDFs (print shops prefer these) ----------
-const PX = 72 / 300 // card pixels are 300 dpi → PDF points
-const CARD_W = 1200 * PX // 288 pt = 101.6 mm
-const CARD_H = 1500 * PX // 360 pt = 127 mm
-const hex = (h) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
+// PNG at 300 dpi, trimmed to A6: render the bleed page at 300 dpi and cut the bleed off.
+const DPI = 300
+const mmPx = (mm) => Math.round((mm / 25.4) * DPI)
+const cssW = Math.round(((105 + BLEED * 2) / 25.4) * 96)
+const cssH = Math.round(((148 + BLEED * 2) / 25.4) * 96)
+const shot = path.join(tmp, 'card.png')
+headless(cardPage, [`--window-size=${cssW},${cssH}`, `--force-device-scale-factor=${DPI / 96}`, `--screenshot=${shot}`])
+await sharp(shot)
+  .extract({ left: mmPx(BLEED), top: mmPx(BLEED), width: mmPx(105), height: mmPx(148) })
+  .png()
+  .withMetadata({ density: DPI })
+  .toFile(path.join(outDir, 'print', 'sabroso-qr-card.png'))
 
-/** Draws one card (same layout as cardSvg) with its top-left corner at (left, top) in PDF points, scaled by k. */
-function drawCard(page, fonts, code, left, top, k = 1) {
-  const u = PX * k // card px → pt
-  const X = (px) => left + px * u
-  const Y = (px) => top - px * u // card y grows downwards, PDF y grows upwards
-  const W = 1200
-  page.drawRectangle({ x: X(0), y: Y(1500), width: W * u, height: 1500 * u, color: rgb(1, 1, 1) })
-  page.drawRectangle({ x: X(W / 2 - 60), y: Y(80), width: 120 * u, height: 10 * u, color: hex('#c8141e') })
+// A4 sheet, 4 cards at 95 % with dashed cut lines
+const sheetPage = path.join(tmp, 'sheet.html')
+const cell = `<div class="cell">${cardHtml({ bleed: 0 })}</div>`
+await writeFile(sheetPage, pageHtml(`<div class="sheet">${cell.repeat(4)}</div>`, { pageW: 210, pageH: 297 }))
+headless(sheetPage, ['--no-pdf-header-footer', `--print-to-pdf=${path.join(outDir, 'print', 'sabroso-qr-card-A4-4up.pdf')}`])
 
-  // Title, letter-spaced like the PNG card.
-  const size = 78 * u
-  const spacing = 6 * u
-  const chars = [...code.title]
-  const widths = chars.map((c) => fonts.bold.widthOfTextAtSize(c, size))
-  let x = X(W / 2) - (widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1)) / 2
-  chars.forEach((c, i) => {
-    page.drawText(c, { x, y: Y(170), size, font: fonts.bold, color: hex('#0a0a0b') })
-    x += widths[i] + spacing
-  })
-
-  // QR: one SVG path, so neighbouring modules print without hairline seams.
-  const { n, path: d } = qrSvgParts(code.url)
-  const qrBox = 960
-  const m = (qrBox / (n + QUIET * 2)) * u
-  page.drawSvgPath(d, { x: X((W - qrBox) / 2) + QUIET * m, y: Y(230) - QUIET * m, scale: m, color: rgb(0, 0, 0) })
-
-  const centered = (text, font, px, yPx, color) => {
-    const sz = px * u
-    page.drawText(text, { x: X(W / 2) - font.widthOfTextAtSize(text, sz) / 2, y: Y(yPx), size: sz, font, color: hex(color) })
-  }
-  const label = code.url.replace(/^https?:\/\//, '')
-  centered(code.subtitle, fonts.bold, 54, 230 + qrBox + 95, '#0a0a0b')
-  centered(label.length > 60 ? label.slice(0, 57) + '...' : label, fonts.regular, 34, 230 + qrBox + 160, '#555555')
-}
-
-async function newPdf(title) {
-  const doc = await PDFDocument.create()
-  doc.setTitle(title)
-  doc.setAuthor('SABROSO Lounge')
-  doc.setCreator('sabroso-digital scripts/generate-qr.mjs')
-  const fonts = { bold: await doc.embedFont(StandardFonts.HelveticaBold), regular: await doc.embedFont(StandardFonts.Helvetica) }
-  return { doc, fonts }
-}
-
-for (const code of codes) {
-  const { doc, fonts } = await newPdf(`SABROSO QR – ${code.title}`)
-  const page = doc.addPage([CARD_W, CARD_H])
-  drawCard(page, fonts, code, 0, CARD_H)
-  await writeFile(path.join(outDir, 'print', `sabroso-qr-${code.name}-card.pdf`), await doc.save())
-}
-
-{
-  // A4 sheet: 2 × 2 cards at 90 % (QR ≈ 73 mm wide), wide margins for home/office printers, dashed cut lines.
-  const { doc, fonts } = await newPdf('SABROSO QR codes – A4 print sheet')
-  const A4 = [595.28, 841.89]
-  const page = doc.addPage(A4)
-  const k = 0.9
-  const cw = CARD_W * k
-  const ch = CARD_H * k
-  const gap = 14
-  const top = A4[1] - (A4[1] - (ch * 2 + gap)) / 2
-  const slots = [
-    [(A4[0] - cw * 2 - gap) / 2, top],
-    [(A4[0] + gap) / 2, top],
-    [(A4[0] - cw * 2 - gap) / 2, top - ch - gap],
-    [(A4[0] + gap) / 2, top - ch - gap],
-  ]
-  codes.forEach((code, i) => {
-    const [x, y] = slots[i]
-    drawCard(page, fonts, code, x, y, k)
-    page.drawRectangle({ x, y: y - ch, width: cw, height: ch, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.5, borderDashArray: [4, 3] })
-  })
-  await writeFile(path.join(outDir, 'print', 'sabroso-qr-all-cards-A4.pdf'), await doc.save())
-}
+await rm(tmp, { recursive: true, force: true })
 
 await writeFile(
   path.join(outDir, 'manifest.json'),
-  JSON.stringify(
-    {
-      generatedAt: new Date().toISOString(),
-      site: base,
-      errorCorrection: 'H',
-      quietZoneModules: QUIET,
-      testOnly: isTemporary,
-      codes: codes.map(({ name, url }) => ({ name, url })),
-    },
-    null,
-    2,
-  ) + '\n',
+  JSON.stringify({ generatedAt: new Date().toISOString(), site: base, errorCorrection: 'H', quietZoneModules: QUIET, testOnly: isTemporary, codes: [{ name: code.name, url: code.url, card: 'print/sabroso-qr-card.png' }] }, null, 2) + '\n',
 )
+console.log(`✓ ${code.name}  ${code.url}`)
 console.log(`\nSaved to ${path.relative(root, outDir) || '.'}${isTemporary ? '  (TEST ONLY – not for print)' : ''}`)
 console.log('Next: npm run test:qr')

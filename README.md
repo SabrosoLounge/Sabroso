@@ -5,7 +5,7 @@ React 19 · TypeScript · Vite · Tailwind CSS 4, hosted free on **Cloudflare Pa
 
 | Page | Path | What it is |
 |---|---|---|
-| Landing | `/` | Logo, socials, Digital Menu, Google Reviews, Instagram, TikTok, Facebook |
+| Landing | `/` | Opened by the one printed QR code. Big buttons: Menu, Loyalty card, Rate us on Google; then WhatsApp, Location, Instagram, TikTok, Facebook. No staff / admin links |
 | Digital menu | `/menu` | 22 categories, 200 items, S/M prices in EGP, search, sticky category bar. Deep links like `/menu#pizza` |
 | Review redirect | `/review` | Sends visitors straight to SABROSO's Google "write a review" form (used by QR code 3) |
 | Loyalty: join | `/loyalty` | Table QR (code 4). Customer registers once with name + mobile (Arabic / English) |
@@ -136,24 +136,21 @@ npm run qr -- --url https://sabroso-lounge.pages.dev
 npm run test:qr -- --online
 ```
 
-This creates `qr/`:
+There is **one** QR code. It opens the homepage, which links to the menu, loyalty card, Google review, WhatsApp, location and socials. This creates `qr/`:
 
 | File | Use |
 |---|---|
-| `sabroso-qr-main.png/.svg` | Landing page |
-| `sabroso-qr-menu.png/.svg` | Digital menu (`/menu`) |
-| `sabroso-qr-reviews.png/.svg` | Google Reviews (via `/review`) |
-| `sabroso-qr-loyalty.png/.svg` | Loyalty stamp card join page (`/loyalty`), for tables |
-| `print/*-card.png/.svg/.pdf` | Ready-to-print labelled cards (PDF is vector, 101.6 × 127 mm) |
-| `print/sabroso-qr-all-cards-A4.pdf` | All four cards on one A4 page with cut lines |
-| `manifest.json` | Exact URL inside each code |
+| `print/sabroso-qr-card.pdf` | **For the print shop.** A6 card (105 × 148 mm) in Arabic + English, plus 3 mm bleed on every side (page 111 × 154 mm). Vector QR, fonts embedded |
+| `print/sabroso-qr-card.png` | Same card, 300 dpi, trimmed to A6 (1240 × 1748 px), for WhatsApp / previews / photo printing |
+| `print/sabroso-qr-card-A4-4up.pdf` | 4 cards on one A4 page with cut lines, for a home / office printer |
+| `sabroso-qr-main.png/.svg` | The bare code (2400 px PNG / vector SVG) for posters, menus or stickers |
+| `manifest.json` | Exact URL inside the code |
 
-- 2400 px PNG at 300 dpi. The SVG is vector, so the printer can use any size.
-- Black on white, 4-module quiet zone, error correction **H** (still scans with ~30 % damage or glare).
-- Recommended printed size: at least **3 × 3 cm** for table cards, larger for posters.
+- The card is laid out in HTML and printed by the installed Chrome or Edge, so Arabic letters join correctly. The logo is the original (`assets-source/logo`), unchanged.
+- Black on white inside the code, 4-module quiet zone, error correction **H** (still scans with ~30 % damage or glare). On the card the code is about 5 × 5 cm.
 - The generator **refuses localhost / preview URLs**, so placeholder codes can't be printed by mistake.
-- `test:qr` decodes every file at full and small sizes. `--online` also checks each URL responds.
-- `--review direct` encodes Google's review URL itself instead of `/review`. Not recommended: the target can then never change without reprinting.
+- `test:qr` decodes every file at full and small sizes. `--online` also checks the URL responds.
+- The old addresses `/menu`, `/review` and `/loyalty` keep working, so any code printed earlier still opens the right page.
 
 Always scan the printed proof with an iPhone and an Android phone before mass printing.
 

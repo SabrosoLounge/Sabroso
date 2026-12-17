@@ -33,8 +33,8 @@ for (const code of manifest.codes) {
   const checks = [
     ['png 2400px', path.join(dir, `sabroso-qr-${code.name}.png`)],
     ['png at 240px', path.join(dir, `sabroso-qr-${code.name}.png`), 240],
-    ['print card', path.join(dir, 'print', `sabroso-qr-${code.name}-card.png`)],
-    ['print card at 300px', path.join(dir, 'print', `sabroso-qr-${code.name}-card.png`), 300],
+    ['print card', path.join(dir, code.card ?? path.join('print', `sabroso-qr-${code.name}-card.png`))],
+    ['print card at 300px', path.join(dir, code.card ?? path.join('print', `sabroso-qr-${code.name}-card.png`)), 300],
     ['svg (rasterised)', path.join(dir, `sabroso-qr-${code.name}.svg`), 600],
   ]
   for (const [label, file, width] of checks) {

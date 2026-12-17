@@ -35,18 +35,22 @@ export const googleLinks = {
    * To fall back to the business profile instead, set this to `googleLinks.business`'s value.
    */
   writeReview: 'https://search.google.com/local/writereview?placeid=ChIJLU7q-tM5WBQRVeSaFmJYE-A',
+
+  /**
+   * "Location" button: Google Maps for "SABROSO, El-Basatin Sharkeya, El Basatin" (owner's wording),
+   * pinned to the Place ID above so it opens the exact profile (in the Maps app on phones).
+   */
+  maps: 'https://www.google.com/maps/search/?api=1&query=SABROSO%2C%20El-Basatin%20Sharkeya%2C%20El%20Basatin&query_place_id=ChIJLU7q-tM5WBQRVeSaFmJYE-A',
 } as const
 
-/**
- * WhatsApp is intentionally switched off for now.
- * To enable: set `enabled: true` and `phone` in international format without "+" or spaces,
- * e.g. '2010XXXXXXXX'. A WhatsApp card then appears on the landing page automatically.
- */
+/** WhatsApp button on the homepage (number supplied by the owner 2026-12-17). Set enabled: false to hide it. */
 export const whatsapp = {
-  enabled: false,
-  phone: '',
-  message: 'Hello SABROSO Lounge!',
+  enabled: true,
+  /** International format without "+" or spaces. */
+  phone: '201080121418',
 } as const
+
+export const whatsappUrl = `https://wa.me/${whatsapp.phone}`
 
 /** Internal site paths. QR codes point at these, so keep them stable. */
 /**
